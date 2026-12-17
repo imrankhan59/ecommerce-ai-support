@@ -1,0 +1,35 @@
+from collections.abc import Iterator
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from backend.app.core.config import Settings, get_settings
+
+
+@pytest.fixture
+def app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    monkeypatch.setenv("APP_ENV", "testing")
+    monkeypatch.setenv("DEBUG", "false")
+    monkeypatch.setenv("LOG_LEVEL", "INFO")
+
+    get_settings.cache_clear()
+
+    from backend.app.main import create_app
+
+    return create_app()
+
+
+@pytest.fixture(autouse=True)
+def clear_settings_cache() -> Iterator[None]:
+    get_settings.cache_clear()
+
+    yield
+
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def client(app: FastAPI) -> Iterator[TestClient]:
+    with TestClient(app) as test_client:
+        yield test_client
