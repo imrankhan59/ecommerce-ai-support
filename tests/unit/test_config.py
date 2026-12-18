@@ -35,3 +35,29 @@ def test_settings_are_cached():
     second_settings = get_settings()
 
     assert first_settings is second_settings
+
+
+def test_database_url():
+    settings = Settings(_env_file=None)
+
+    url = settings.database_url
+
+    assert url.drivername == "postgresql+psycopg"
+    assert url.database == "ecommerce_support_test"
+    assert url.username == "test_user"
+    assert url.host == "127.0.0.1"
+    assert url.port == 5433
+
+
+def test_database_password_is_masked():
+    settings = Settings(_env_file=None)
+
+    assert "test_password" not in str(settings.database_url)
+    assert "test_password" not in repr(settings)
+
+
+def test_invalid_database_port(monkeypatch):
+    monkeypatch.setenv("POSTGRES_PORT", "70000")
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

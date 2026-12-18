@@ -33,3 +33,12 @@ def clear_settings_cache() -> Iterator[None]:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def configure_test_database_environment(monkeypatch):
+    monkeypatch.setenv("POSTGRES_DB", "ecommerce_support_test")
+    monkeypatch.setenv("POSTGRES_USER", "test_user")
+    monkeypatch.setenv("POSTGRES_PASSWORD", "test_password")
+    monkeypatch.setenv("POSTGRES_HOST", "127.0.0.1")
+    monkeypatch.setenv("POSTGRES_PORT", "5433")

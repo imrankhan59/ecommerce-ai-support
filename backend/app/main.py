@@ -10,10 +10,10 @@ from backend.app.core.exception_handlers import (
     register_exception_handlers,
 )
 from backend.app.core.logging import configure_logging
+from backend.app.db.engine import engine
 
 
 logger = logging.getLogger(__name__)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -23,7 +23,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     try:
         yield
+
     finally:
+        engine.dispose()
+
+        logger.info("Database connection pool disposed")
         logger.info("Application shutdown completed")
 
 
