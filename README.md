@@ -167,3 +167,24 @@ uv run pytest -v
 
 The current test suite covers configuration, logging,
 exception handling, liveness and database readiness.
+
+## Authentication
+
+Implemented:
+- Secure password hashing using Argon2.
+- JWT generation and validation using PyJWT.
+- Customer login endpoint.
+- Protected customer profile endpoint.
+- Active customer verification.
+- Password hashing and JWT unit tests.
+- Authentication endpoint tests using mocked database sessions.
+
+Endpoints:
+- POST /api/v1/auth/login
+- GET /api/v1/auth/me
+
+Pending:
+- Login rate limiting.
+- Token lifecycle management.
+- Real database integration and authorization tests.
+- Production HTTPS configuration.

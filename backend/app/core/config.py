@@ -45,6 +45,18 @@ class Settings(BaseSettings):
     db_connect_timeout: int = Field(default=5, ge=1)
     db_pool_recycle: int = Field(default=1800, ge=1)
 
+    jwt_secret_key: SecretStr
+
+    jwt_access_token_expire_minutes: int = Field(
+        default=60,
+        ge=1,
+        le=1440,
+    )
+
+    jwt_issuer: str = "novacart-auth"
+
+    jwt_audience: str = "novacart-api"
+
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
