@@ -37,3 +37,9 @@ logs/
 
 # Operating system files
 .DS_Store
+
+# Generated evaluation results
+experiments/results/
+
+# Notebook checkpoints
+.ipynb_checkpoints/

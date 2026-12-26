@@ -1,4 +1,5 @@
 name: ecommerce-ai-support
+
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -25,6 +26,34 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  litellm:
+    image: litellm/litellm-database:main-stable
+    restart: unless-stopped
+
+    command:
+      - "--config"
+      - "/app/config.yaml"
+      - "--port"
+      - "4000"
+
+    ports:
+      - "127.0.0.1:4000:4000"
+
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY is required}
+      GROQ_API_KEY: ${GROQ_API_KEY:?GROQ_API_KEY is required}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?LITELLM_MASTER_KEY is required}
+      VLLM_BASE_URL: ${VLLM_BASE_URL:?VLLM_BASE_URL is required}
+      VLLM_API_KEY: ${VLLM_API_KEY:?VLLM_API_KEY is required}
+      DATABASE_URL: "postgresql://${LITELLM_DB_USER}:${LITELLM_DB_PASSWORD}@${LITELLM_DB_HOST}:${LITELLM_DB_PORT}/${LITELLM_DB}"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   postgres_data:

@@ -188,3 +188,17 @@ Pending:
 - Token lifecycle management.
 - Real database integration and authorization tests.
 - Production HTTPS configuration.
+
+
+### AI Observability
+
+- Centralized Langfuse client lifecycle management.
+- Agent, LLM, middleware and tool execution tracing.
+- Customer and conversation-level trace correlation.
+- Input/output, token usage and latency monitoring.
+- Environment, release and execution tags.
+- Graceful trace flushing and shutdown.
+- Configurable observability through environment variables.
+
+Full tracing is currently intended for synthetic development
+data. Production data protection remains pending.
