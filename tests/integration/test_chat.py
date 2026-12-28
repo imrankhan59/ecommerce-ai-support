@@ -65,6 +65,7 @@ def test_send_message_success(
         agent=client.app.state.agent,
         customer_id=authenticated_customer,
         message="Show me my orders.",
+        input_guardrails=client.app.state.input_guardrails,
     )
 
 
@@ -125,6 +126,8 @@ def test_send_message_invalid_payload(
         (400, "MESSAGE_TOO_LONG"),
         (409, "CONVERSATION_BUSY"),
         (503, "AGENT_EXECUTION_FAILED"),
+        (422, "INPUT_GUARDRAIL_REJECTED"),
+        (503, "GUARDRAIL_SERVICE_UNAVAILABLE"),
         (504, "AGENT_TIMEOUT"),
     ],
 )
@@ -253,3 +256,4 @@ def test_get_history_busy(
     response = client.get(HISTORY_URL)
 
     assert response.status_code == 409
+    mock_history_service.assert_awaited_once()

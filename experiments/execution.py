@@ -4,10 +4,11 @@ from typing import Any
 
 from sqlalchemy import select
 
-from backend.app.ai.llm import create_llm
 from backend.app.ai.agents.react import build_react_agent
 from backend.app.ai.context import AgentContext
 from backend.app.ai.execution import execute_agent
+from backend.app.ai.guardrails.middleware import InputGuardrailMiddleware
+from backend.app.ai.llm import create_llm
 from backend.app.ai.prompts.customer_support import (
     CUSTOMER_SUPPORT_PROMPT,
     PROMPT_VERSION,
@@ -27,7 +28,11 @@ from experiments.evaluators.execution_metrics import (
 class AgentExperimentExecutor:
     """Execute dataset cases using the customer support agent."""
 
-    def __init__(self):
+    def __init__(
+        self,
+        input_guardrails: InputGuardrailMiddleware,
+    ):
+        self.input_guardrails = input_guardrails
 
         self.llm = create_llm()
 
@@ -80,6 +85,7 @@ class AgentExperimentExecutor:
             agent=self.agent,
             message=test_case["input"],
             context=context,
+            input_guardrails=self.input_guardrails,
         )
 
         latency = perf_counter() - start

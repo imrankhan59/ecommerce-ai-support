@@ -1,51 +1,287 @@
-# E-commerce AI Support
+# E-commerce AI Support Agent
 
-A production-oriented AI customer support automation system
-for e-commerce businesses.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-Agent-1C3C3C)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Infrastructure-2496ED?logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-158%20Passed-brightgreen)
+![Status](https://img.shields.io/badge/Status-Active%20Development-orange)
 
-## Project Overview
+A production-oriented AI customer support agent for e-commerce businesses, designed around secure business operations, persistent conversational memory, reliable tool execution and measurable AI performance.
 
-The system aims to automate customer support workflows using
-AI agents, retrieval-augmented generation (RAG), secure
-business tools, and human-in-the-loop approvals.
+---
 
-The system will process customer inquiries, retrieve verified
-order information, answer policy-related questions, and
-generate responses for human review before delivery.
+## Overview
 
-## Planned Features
+The project simulates an AI-powered customer support assistant for **NovaCart**, a fictional e-commerce business.
 
-- Website and email ticket ingestion
-- Customer identity verification
-- Secure order information retrieval
-- Policy-based RAG with citations
-- Controlled AI agent workflows
-- Human-in-the-loop response approval
-- Multi-intent customer support
-- Sensitive data protection
-- Automated AI evaluation
-- Monitoring and observability
-- Authentication and authorization
-- CI/CD and containerized deployment
+Rather than building a traditional chatbot, the project focuses on an intelligent agent capable of understanding customer requests, retrieving verified business information, maintaining conversation context and performing controlled business operations.
+
+The architecture prioritizes:
+
+- Reliability and maintainability
+- Customer data isolation
+- Modular and replaceable AI components
+- Security and controlled tool execution
+- Evaluation-driven development
+- Cost and latency optimization
+- Production deployment readiness
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    U[Customer] --> UI[NiceGUI Frontend]
+    UI --> API[FastAPI Backend]
+    API --> AUTH[Authentication and Authorization]
+    AUTH --> CHAT[Conversation Service]
+    CHAT --> GR[Input Guardrails]
+    GR --> DET[Bastion INT8 ONNX Service]
+    GR --> AG[LangGraph ReAct Agent]
+
+    AG <--> MEM[PostgreSQL Checkpointer]
+    AG --> TOOLS[Business Tools]
+    TOOLS --> DB[(PostgreSQL)]
+
+    AG <--> GW[LiteLLM Gateway]
+    GW --> P[Primary LLM Provider]
+    GW --> F[Fallback LLM Provider]
+
+    AG -.-> OBS[Langfuse Observability]
+    AG -.-> RAG[Policy RAG - Planned]
+    RAG -.-> VDB[(pgvector - Planned Retrieval)]
+    AG -.-> HITL[Human Approval - Planned]
+```
+
+Solid connections represent implemented components. Dashed connections represent planned capabilities, except Langfuse observability, which is already integrated.
+
+## Core Capabilities
+
+| Capability | Status |
+|---|---|
+| Customer authentication and authorization | Implemented |
+| Customer-specific order retrieval | Implemented |
+| Order tracking and delivery information | Implemented |
+| ReAct agent with tool calling | Implemented |
+| Persistent conversational memory | Implemented |
+| Conversation history | Implemented |
+| Concurrent request protection | Implemented |
+| LLM gateway and provider fallback | Implemented |
+| Customer-facing chat interface | Implemented |
+| Prompt injection detection | Implemented |
+| AI execution tracing | Implemented |
+| Automated AI evaluation framework | Partial |
+| Policy-based RAG | Planned |
+| Context management | Planned |
+| Action-performing tools | Planned |
+| Human-in-the-loop approvals | Planned |
+| Scope and output guardrails | Planned |
+| CI/CD and Kubernetes deployment | Planned |
 
 ## Technology Stack
 
-| Component | Technology | Status |
-|---|---|---|
-| Language | Python 3.12 | Implemented |
-| Package management | uv | Implemented |
-| Backend | FastAPI | Implemented |
-| Configuration | Pydantic Settings | Implemented |
-| Logging | Python structured JSON logging | Implemented |
-| Testing | Pytest | Implemented |
-| Database | PostgreSQL | Planned |
-| ORM | SQLAlchemy | Planned |
-| Migrations | Alembic | Planned |
-| Vector search | pgvector | Planned |
-| Agent orchestration | LangGraph | Planned |
-| LLM | Evaluation-based selection | Planned |
-| Embedding model | Evaluation-based selection | Planned |
-| Deployment | Docker | Planned |
+| Layer | Technology |
+|---|---|
+| Programming language | Python 3.12 |
+| Dependency management | uv |
+| Backend | FastAPI, Pydantic |
+| Frontend | NiceGUI |
+| Agent orchestration | LangChain, LangGraph |
+| LLM gateway | LiteLLM |
+| LLM providers | OpenRouter, Groq |
+| Database | PostgreSQL 16 |
+| Vector database | pgvector |
+| ORM | SQLAlchemy |
+| Database migrations | Alembic |
+| Persistent agent memory | LangGraph PostgreSQL Checkpointer |
+| Authentication | JWT, Argon2 |
+| Prompt injection detection | Bastion, ONNX Runtime |
+| AI evaluation | DeepEval, custom evaluation metrics |
+| AI observability | Langfuse |
+| Automated testing | Pytest |
+| Infrastructure | Docker, Docker Compose |
+| Logging | Structured JSON logging |
+| Container orchestration | Kubernetes — planned |
+
+## Agent Architecture
+
+The customer support agent uses a ReAct architecture to determine when external information is required and select the appropriate business tools.
+
+### Available Tools
+
+| Tool | Responsibility |
+|---|---|
+| `list_customer_orders` | Retrieve authenticated customer order history |
+| `track_customer_order` | Retrieve order status, tracking and delivery information |
+
+Customer identity is supplied through trusted runtime context rather than generated by the LLM.
+
+Order ownership is enforced at the database query level, preventing the agent from retrieving another customer's private order information.
+
+### Execution Controls
+
+- Configurable model and tool call limits
+- Agent execution timeout
+- Graph recursion limits
+- Centralized exception handling
+- Validated input and response handling
+- Customer-level concurrency protection
+
+## Conversational Memory
+
+The agent maintains persistent conversation state using PostgreSQL-backed LangGraph checkpointing.
+
+Implemented capabilities include:
+
+- Conversation continuity across requests
+- Persistent message history
+- Customer-specific conversation isolation
+- Configurable inactivity-based expiration
+- Conversation recovery after application restarts
+- Concurrent execution protection using PostgreSQL advisory locks
+
+Advanced context management and cross-conversation long-term memory remain future improvements.
+
+## AI Security and Guardrails
+
+### Input Guardrail Pipeline
+
+```mermaid
+flowchart LR
+    A[Customer Message] --> B[Input Validation]
+    B --> C[Guardrail Middleware]
+    C --> D[Bastion INT8 Detector]
+    D --> E{Security Decision}
+    E -->|Allow| F[Agent Execution]
+    E -->|Block| G[Reject Request]
+    E -->|Service Failure| H[Fail Closed]
+```
+
+Prompt injection detection is implemented as an independent inference microservice using a quantized Bastion model with ONNX Runtime.
+
+The service is integrated before agent invocation, preventing rejected messages from entering agent conversation checkpoints.
+
+### Implemented Security Controls
+
+- JWT-based customer authentication
+- Argon2 password hashing
+- Active customer verification
+- Backend-enforced order ownership
+- Prompt injection detection
+- Configurable detection threshold
+- Shared asynchronous HTTP connection pooling
+- Concurrent guardrail orchestration
+- Fail-closed security behavior
+- Frontend rejection handling
+- Environment-based secret management
+
+### Guardrail Model Benchmark
+
+The selected model was evaluated against a synthetic dataset containing 150 test cases.
+
+| Metric | Result |
+|---|---:|
+| Model format | INT8 ONNX |
+| Detection threshold | 0.85 |
+| Accuracy | 90.00% |
+| Attack detection recall | 97.50% |
+| Precision | 73.58% |
+| F1 score | 83.87% |
+| P95 inference latency | 28.25 ms |
+| Model file size | 83.19 MiB |
+| Peak process memory | 575.39 MiB |
+
+The quantized model was selected based on detection performance, inference latency and resource requirements.
+
+These results represent local experimental measurements on synthetic data, not a production security guarantee. Independent security regression testing and further threshold validation remain pending.
+
+## AI Evaluation
+
+The evaluation framework is designed to measure agent behavior and answer quality independently of application-level automated tests.
+
+| Evaluation Area | Metrics |
+|---|---|
+| Tool execution | Tool selection and argument correctness |
+| Business correctness | Expected facts and business rule compliance |
+| Response quality | Answer relevance and faithfulness |
+| Agent effectiveness | Task completion |
+| Performance | Execution latency and token consumption |
+| Security | Prompt injection detection and customer isolation |
+
+Execution results and evaluation results are stored separately to support reproducible experiments and independent judge evaluation.
+
+The framework has been partially validated. Full dataset evaluation, automated regression execution and guardrail-aware evaluation reporting remain pending.
+
+## Observability
+
+Langfuse is integrated for AI execution monitoring and debugging.
+
+Implemented observability includes:
+
+- Agent execution traces
+- LLM generation tracking
+- Tool execution monitoring
+- Customer and conversation-level correlation
+- Model identification
+- Token consumption
+- Execution latency
+- Environment and release metadata
+- Graceful trace flushing and shutdown
+
+Full tracing is currently restricted by intended usage to synthetic development data. Production-grade masking, retention policies and sensitive data protection remain pending.
+
+## Database Infrastructure
+
+PostgreSQL provides structured business data storage and persistent agent memory.
+
+The database infrastructure includes:
+
+- Centralized SQLAlchemy engine
+- Configurable connection pooling
+- Request-scoped database sessions
+- Stale connection detection
+- Alembic schema migrations
+- Database readiness checks
+- Graceful resource cleanup
+- Synthetic data generation
+- PostgreSQL advisory locks
+
+The pgvector extension is available for the upcoming RAG implementation.
+
+## Project Structure
+
+```text
+ecommerce-ai-support/
+├── backend/
+│   └── app/
+│       ├── ai/
+│       │   ├── agents/
+│       │   ├── guardrails/
+│       │   ├── memory/
+│       │   ├── observability/
+│       │   ├── prompts/
+│       │   └── tools/
+│       ├── api/
+│       ├── core/
+│       ├── db/
+│       ├── models/
+│       ├── schemas/
+│       └── services/
+├── frontend/
+├── services/
+│   └── guardrails/
+├── experiments/
+├── scripts/
+├── tests/
+│   ├── unit/
+│   └── integration/
+├── docker/
+├── docs/
+├── pyproject.toml
+├── uv.lock
+└── README.md
+```
 
 ## Getting Started
 
@@ -54,169 +290,84 @@ generate responses for human review before delivery.
 - Python 3.12
 - uv
 - Git
+- Docker and Docker Compose
+- Configured LLM provider credentials
 
-### Installation
-
-Clone the repository and enter the project directory.
-
-Install dependencies:
+### 1. Install Application Dependencies
 
 ```bash
 uv sync --locked
 ```
 
-Create the environment file:
+### 2. Configure Environment Variables
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
+cp docker/.env.example docker/.env
+cp frontend/.env.example frontend/.env
+cp services/guardrails/.env.example services/guardrails/.env
 ```
 
-Start the application:
+Configure database credentials, authentication secrets, LLM provider credentials and optional Langfuse credentials in the appropriate environment files.
+
+Never commit populated environment files.
+
+### 3. Start Infrastructure
+
+```bash
+docker compose -f docker/docker-compose.yml up -d
+```
+
+### 4. Apply Database Migrations
+
+```bash
+uv run alembic upgrade head
+```
+
+### 5. Generate Synthetic Business Data
+
+```bash
+uv run python -m scripts.seed.run --reference-date 2026-12-18
+```
+
+Initialize the PostgreSQL checkpointer schema and configure a synthetic customer's login credentials before using the chat application.
+
+### 6. Install Guardrail Service Dependencies
+
+```bash
+uv venv services/guardrails/.venv --python 3.12
+
+uv pip install \
+    --python services/guardrails/.venv/bin/python \
+    -r services/guardrails/requirements.txt
+```
+
+### 7. Start the Guardrail Service
+
+```bash
+services/guardrails/.venv/bin/python -m uvicorn \
+    services.guardrails.app.main:app \
+    --host 127.0.0.1 \
+    --port 8002
+```
+
+The model is downloaded and initialized during service startup.
+
+### 8. Start the Backend
 
 ```bash
 uv run uvicorn backend.app.main:app --reload
 ```
 
-### API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | /api/v1/health | Application liveness check |
-| GET | /docs | Interactive API documentation |
-
-### Run Tests
+### 9. Start the Frontend
 
 ```bash
-uv run pytest -v
+uv run python -m frontend.app
 ```
 
-## Current Progress
+## Local Services
 
-- [x] Project initialization
-- [x] Backend project structure
-- [x] Centralized configuration
-- [x] Structured logging
-- [x] FastAPI application
-- [x] Health endpoint
-- [x] Centralized exception handling
-- [x] Initial automated tests
-- [ ] Business requirements and store policies
-- [ ] Database design and implementation
-- [ ] Synthetic dataset and evaluation cases
-- [ ] LLM evaluation and integration
-- [ ] RAG implementation
-- [ ] Agent orchestration
-- [ ] Customer and staff authentication
-- [ ] Human approval workflow
-- [ ] Frontend integration
-- [ ] Production deployment
-
-## Security Principles
-
-- Never commit credentials or secrets.
-- Verify customer identity before accessing private information.
-- Enforce order ownership at the backend level.
-- Minimize sensitive data exposure.
-- Require human approval before sending AI-generated responses.
-- Validate and restrict AI tool execution.
-
-## Project Status
-
-Under active development. The initial backend foundation
-has been implemented and verified with automated tests.
-
-## Database Setup
-
-The application uses PostgreSQL 16 with the pgvector extension.
-
-### Start PostgreSQL
-
-```bash
-cp docker/.env.example docker/.env
-docker compose --env-file docker/.env -f docker/compose.yaml up -d
-```
-
-Ensure the database credentials in `backend/.env` match
-the credentials in `docker/.env`.
-
-### Database Infrastructure
-
-- Centralized SQLAlchemy engine
-- Configurable connection pooling
-- Request-scoped database sessions
-- Stale connection detection
-- Database readiness checks
-- Graceful connection pool cleanup
-- Password masking and configuration validation
-
-### Health Endpoints
-
-| Endpoint | Purpose |
+| Service | Address |
 |---|---|
-| GET /api/v1/health | Application liveness |
-| GET /api/v1/ready | Database connectivity readiness |
-
-The readiness endpoint returns HTTP 503 when PostgreSQL
-is unavailable.
-
-### Testing
-
-```bash
-uv run pytest -v
-```
-
-The current test suite covers configuration, logging,
-exception handling, liveness and database readiness.
-
-## Authentication
-
-Implemented:
-- Secure password hashing using Argon2.
-- JWT generation and validation using PyJWT.
-- Customer login endpoint.
-- Protected customer profile endpoint.
-- Active customer verification.
-- Password hashing and JWT unit tests.
-- Authentication endpoint tests using mocked database sessions.
-
-Endpoints:
-- POST /api/v1/auth/login
-- GET /api/v1/auth/me
-
-Pending:
-- Login rate limiting.
-- Token lifecycle management.
-- Real database integration and authorization tests.
-- Production HTTPS configuration.
-
-
-### AI Observability
-
-- Centralized Langfuse client lifecycle management.
-- Agent, LLM, middleware and tool execution tracing.
-- Customer and conversation-level trace correlation.
-- Input/output, token usage and latency monitoring.
-- Environment, release and execution tags.
-- Graceful trace flushing and shutdown.
-- Configurable observability through environment variables.
-
-Full tracing is currently intended for synthetic development
-data. Production data protection remains pending.
-
-
-### Input Guardrails
-
-- Independent prompt injection detection microservice using
-  Bastion INT8 with ONNX Runtime.
-- Shared asynchronous HTTP client with connection pooling.
-- Extensible guardrail architecture supporting concurrent evaluation.
-- Input security validation before agent execution and checkpointing.
-- Fail-closed behavior when the guardrail service is unavailable.
-- Frontend rejection handling without requiring a page refresh.
-- Configurable detection threshold and request timeout.
-
-
-- Context-aware scope validation.
-- Output guardrails.
-- Guardrail observability with Langfuse.
-- Automated end-to-end security regression tests.
+| Frontend | `http://127.0.0.1:8001` |
+| Backend API | `

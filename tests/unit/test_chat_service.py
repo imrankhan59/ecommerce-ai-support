@@ -96,13 +96,14 @@ def chat_dependencies(monkeypatch):
 
 
 @pytest.mark.anyio
-async def test_successful_chat_execution(chat_dependencies):
+async def test_successful_chat_execution(input_guardrails, chat_dependencies):
     deps = chat_dependencies
 
     result = await chat.process_customer_message(
         agent=deps["agent"],
         customer_id=deps["customer_id"],
         message="Where is my order?",
+        input_guardrails=input_guardrails,
     )
 
     assert result == {
@@ -121,7 +122,7 @@ async def test_successful_chat_execution(chat_dependencies):
 
 @pytest.mark.anyio
 async def test_invalid_input_does_not_prepare_conversation(
-    chat_dependencies,
+    input_guardrails, chat_dependencies,
 ):
     deps = chat_dependencies
 
@@ -130,6 +131,7 @@ async def test_invalid_input_does_not_prepare_conversation(
             agent=deps["agent"],
             customer_id=deps["customer_id"],
             message="   ",
+            input_guardrails=input_guardrails,
         )
 
     assert exc.value.code == "EMPTY_MESSAGE"
@@ -141,7 +143,7 @@ async def test_invalid_input_does_not_prepare_conversation(
 
 @pytest.mark.anyio
 async def test_correct_customer_and_thread_context(
-    chat_dependencies,
+    input_guardrails, chat_dependencies,
 ):
     deps = chat_dependencies
 
@@ -149,24 +151,27 @@ async def test_correct_customer_and_thread_context(
         agent=deps["agent"],
         customer_id=deps["customer_id"],
         message="  Where is my order?  ",
+        input_guardrails=input_guardrails,
     )
 
     kwargs = deps["execute"].await_args.kwargs
 
     assert kwargs["agent"] is deps["agent"]
+    assert kwargs["input_guardrails"] is input_guardrails
     assert kwargs["context"].customer_id == deps["customer_id"]
     assert kwargs["thread_id"] == deps["conversation_id"]
     assert kwargs["message"] == "Where is my order?"
 
 
 @pytest.mark.anyio
-async def test_chat_workflow_execution_order(chat_dependencies):
+async def test_chat_workflow_execution_order(input_guardrails, chat_dependencies):
     deps = chat_dependencies
 
     await chat.process_customer_message(
         agent=deps["agent"],
         customer_id=deps["customer_id"],
         message="Where is my order?",
+        input_guardrails=input_guardrails,
     )
 
     assert deps["events"] == [
@@ -178,7 +183,7 @@ async def test_chat_workflow_execution_order(chat_dependencies):
 
 
 @pytest.mark.anyio
-async def test_lock_released_after_agent_failure(chat_dependencies):
+async def test_lock_released_after_agent_failure(input_guardrails, chat_dependencies):
     deps = chat_dependencies
 
     deps["execute"].side_effect = AppException(
@@ -192,6 +197,7 @@ async def test_lock_released_after_agent_failure(chat_dependencies):
             agent=deps["agent"],
             customer_id=deps["customer_id"],
             message="Where is my order?",
+            input_guardrails=input_guardrails,
         )
 
     assert exc.value.code == "AGENT_EXECUTION_FAILED"
@@ -199,7 +205,7 @@ async def test_lock_released_after_agent_failure(chat_dependencies):
 
 
 @pytest.mark.anyio
-async def test_lock_released_after_invalid_response(chat_dependencies):
+async def test_lock_released_after_invalid_response(input_guardrails, chat_dependencies):
     deps = chat_dependencies
 
     deps["execute"].side_effect = None
@@ -212,6 +218,7 @@ async def test_lock_released_after_invalid_response(chat_dependencies):
             agent=deps["agent"],
             customer_id=deps["customer_id"],
             message="Where is my order?",
+            input_guardrails=input_guardrails,
         )
 
     assert exc.value.code == "INVALID_AGENT_RESPONSE"
@@ -219,7 +226,7 @@ async def test_lock_released_after_invalid_response(chat_dependencies):
 
 
 @pytest.mark.anyio
-async def test_conversation_preparation_failure(chat_dependencies):
+async def test_conversation_preparation_failure(input_guardrails, chat_dependencies):
     deps = chat_dependencies
 
     deps["prepare"].side_effect = RuntimeError(
@@ -231,6 +238,7 @@ async def test_conversation_preparation_failure(chat_dependencies):
             agent=deps["agent"],
             customer_id=deps["customer_id"],
             message="Where is my order?",
+            input_guardrails=input_guardrails,
         )
 
     deps["execute"].assert_not_awaited()

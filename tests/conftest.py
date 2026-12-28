@@ -75,3 +75,21 @@ def app(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def input_guardrails():
+    """Use real orchestration with a deterministic test detector."""
+    from unittest.mock import AsyncMock
+    from backend.app.ai.guardrails.middleware import InputGuardrailMiddleware
+    from backend.app.ai.guardrails.schemas import (
+        GuardrailAction, GuardrailDecision, GuardrailReason,
+    )
+
+    detector = AsyncMock()
+    detector.evaluate.return_value = GuardrailDecision(
+        action=GuardrailAction.ALLOW,
+        reason=GuardrailReason.NO_INJECTION_DETECTED,
+        detector="test-detector",
+    )
+    return InputGuardrailMiddleware([detector])

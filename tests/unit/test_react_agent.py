@@ -43,7 +43,7 @@ def tracking_tool():
 
 @pytest.mark.anyio
 async def test_tool_call_limit(
-    context, tracking_tool, monkeypatch
+    input_guardrails, context, tracking_tool, monkeypatch
 ):
     settings = get_settings()
     monkeypatch.setattr(settings, "agent_max_tool_calls", 1)
@@ -77,7 +77,7 @@ async def test_tool_call_limit(
     )
 
     with pytest.raises(AppException) as exc:
-        await execute_agent(agent, "Track my orders", context)
+        await execute_agent(agent, "Track my orders", context, input_guardrails=input_guardrails)
 
     assert exc.value.code == "AGENT_TOOL_LIMIT_EXCEEDED"
     tracker.assert_not_called()
@@ -85,7 +85,7 @@ async def test_tool_call_limit(
 
 @pytest.mark.anyio
 async def test_model_call_limit(
-    context, tracking_tool, monkeypatch
+    input_guardrails, context, tracking_tool, monkeypatch
 ):
     settings = get_settings()
     monkeypatch.setattr(settings, "agent_max_model_calls", 1)
@@ -115,7 +115,7 @@ async def test_model_call_limit(
     )
 
     with pytest.raises(AppException) as exc:
-        await execute_agent(agent, "Track my order", context)
+        await execute_agent(agent, "Track my order", context, input_guardrails=input_guardrails)
 
     assert exc.value.code == "AGENT_MODEL_LIMIT_EXCEEDED"
     tracker.assert_called_once_with("ORD-001")
