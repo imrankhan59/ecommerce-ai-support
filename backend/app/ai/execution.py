@@ -18,10 +18,19 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph.state import CompiledStateGraph
 
 from backend.app.ai.context import AgentContext
+from backend.app.ai.guardrails.client import (
+    GuardrailInputError,
+    GuardrailServiceError,
+)
+from backend.app.ai.guardrails.middleware import (
+    InputGuardrailMiddleware,
+)
+from backend.app.ai.observability.tracing import (
+    configure_agent_tracing,
+)
 from backend.app.ai.validation import validate_message
 from backend.app.core.config import get_settings
 from backend.app.core.exceptions import AppException
-from backend.app.ai.observability.tracing import configure_agent_tracing
 
 
 logger = logging.getLogger(__name__)
@@ -33,12 +42,14 @@ async def execute_agent(
     context: AgentContext,
     callbacks: list[BaseCallbackHandler] | None = None,
     thread_id: UUID | None = None,
+    *,
+    input_guardrails: InputGuardrailMiddleware,
 ) -> dict:
-    """Execute an agent with centralized execution controls."""
+    """Execute an agent with centralized security and execution controls."""
 
     settings = get_settings()
 
-    # Validate customer input using shared validation.
+    # Validate customer input.
     message = validate_message(message)
 
     # Validate memory configuration.
@@ -59,16 +70,16 @@ async def execute_agent(
         "run_name": "customer_support_agent",
     }
 
-    # Include the conversation ID when memory is enabled.
+    # Include conversation ID when memory is enabled.
     if thread_id is not None:
         config["configurable"] = {
             "thread_id": str(thread_id),
         }
 
     config = configure_agent_tracing(
-    config=config,
-    customer_id=context.customer_id,
-    conversation_id=thread_id,
+        config=config,
+        customer_id=context.customer_id,
+        conversation_id=thread_id,
     )
 
     start_time = perf_counter()
@@ -76,8 +87,39 @@ async def execute_agent(
     logger.info("Agent execution started")
 
     try:
-        # Execute the agent within the configured deadline.
-        async with asyncio.timeout(settings.agent_execution_timeout):
+        async with asyncio.timeout(
+            settings.agent_execution_timeout
+        ):
+
+            # Retrieve existing conversation history.
+            history = []
+
+            if thread_id is not None:
+                state = await agent.aget_state(config)
+                history = state.values.get("messages", [])
+
+            # Evaluate input before writing it to agent memory.
+            decisions = await input_guardrails.evaluate(
+                text=message,
+                history=history,
+            )
+
+            # Reject the request if any guardrail blocks it.
+            if not input_guardrails.is_allowed(decisions):
+                logger.warning(
+                    "Customer message rejected by input guardrails"
+                )
+
+                raise AppException(
+                    message=(
+                        "I can only assist with supported "
+                        "customer requests."
+                    ),
+                    code="INPUT_GUARDRAIL_REJECTED",
+                    status_code=422,
+                )
+
+            # Execute the agent only after input is approved.
             result = await agent.ainvoke(
                 {"messages": [HumanMessage(content=message)]},
                 config=config,
@@ -87,6 +129,24 @@ async def execute_agent(
         logger.info("Agent execution completed")
 
         return result
+
+    except GuardrailInputError as exc:
+        logger.warning("Invalid guardrail input")
+
+        raise AppException(
+            message="Your message could not be accepted.",
+            code="GUARDRAIL_INVALID_INPUT",
+            status_code=422,
+        ) from exc
+
+    except GuardrailServiceError as exc:
+        logger.error("Guardrail service unavailable")
+
+        raise AppException(
+            message="The assistant is temporarily unavailable.",
+            code="GUARDRAIL_SERVICE_UNAVAILABLE",
+            status_code=503,
+        ) from exc
 
     except TimeoutError as exc:
         logger.warning("Agent execution timed out")

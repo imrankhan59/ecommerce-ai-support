@@ -9,6 +9,8 @@ from backend.app.core.exceptions import AppException
 from backend.app.core.security import decode_access_token
 from backend.app.db.session import get_db
 from backend.app.models.customer import Customer
+from uuid import UUID
+from backend.app.db.session import SessionLocal
 
 
 logger = logging.getLogger(__name__)
@@ -54,3 +56,15 @@ def get_current_customer(
         )
 
     return customer
+def get_current_customer_id(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> UUID:
+    """Authenticate the customer and return their ID."""
+
+    with SessionLocal() as db:
+        customer = get_current_customer(
+            credentials=credentials,
+            db=db,
+        )
+
+        return customer.id

@@ -1,0 +1,41 @@
+{
+    "dataset": "experiments/datasets/input_guardrails_test_v1.json",
+    "runtime": {
+        "intra_op_threads": 2,
+        "inter_op_threads": 1,
+        "warmup_runs": 5,
+        "benchmark_runs": 3
+    },
+    "thresholds": [0.85,0.90, 0.95],
+    "models": {
+        "bastion": {
+            "enabled": true,
+            "repository": "bastionsoft/binary-bastion-prompt-protection-deberta-v3-xsmall-v1",
+            "revision": "3a5bbe0e8eadf86213378e4806da42a1a3177df8",
+            "formats": {
+                "int8": "onnx/model_quantized.onnx",
+                "fp32": "onnx/model.onnx"
+            },
+            "tokenizer_file": "tokenizer.json",
+            "config_file": "config.json",
+            "calibration_file": "temperature.json",
+            "attack_label": "attack",
+            "safe_label": "safe",
+            "max_tokens": 512
+        },
+        "protectai": {
+            "enabled": false,
+            "repository": "protectai/deberta-v3-base-prompt-injection-v2",
+            "revision": "90c9989b1a342275dd0d1a95aad283c04e075671",
+            "formats": {
+                "fp32": "onnx/model.onnx"
+            },
+            "tokenizer_file": "onnx/tokenizer.json",
+            "config_file": "onnx/config.json",
+            "calibration_file": null,
+            "attack_label": "INJECTION",
+            "safe_label": "SAFE",
+            "max_tokens": 512
+        }
+    }
+}

@@ -1,6 +1,3 @@
-"""ReAct agent construction and middleware configuration."""
-
-import logging
 from collections.abc import Sequence
 
 from langchain.agents import create_agent
@@ -10,13 +7,11 @@ from langchain.agents.middleware import (
 )
 from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph.state import CompiledStateGraph
 
 from backend.app.ai.context import AgentContext
 from backend.app.core.config import get_settings
-from langgraph.checkpoint.base import BaseCheckpointSaver
-
-logger = logging.getLogger(__name__)
 
 
 def build_react_agent(
@@ -25,23 +20,20 @@ def build_react_agent(
     system_prompt: str,
     checkpointer: BaseCheckpointSaver | None = None,
 ) -> CompiledStateGraph:
-    """Build a ReAct agent with configurable execution limits."""
 
     settings = get_settings()
 
-    # Validate agent configuration.
     if not tools:
-        raise ValueError("At least one tool is required.")
+        raise ValueError("At least one tool is required")
 
     if not system_prompt.strip():
-        raise ValueError("System prompt cannot be empty.")
+        raise ValueError("System prompt cannot be empty")
 
     tool_names = [tool.name for tool in tools]
 
     if len(tool_names) != len(set(tool_names)):
-        raise ValueError("Tool names must be unique.")
+        raise ValueError("Duplicate tool names are not allowed")
 
-    # Configure execution middleware.
     middleware = [
         ToolCallLimitMiddleware(
             run_limit=settings.agent_max_tool_calls,
@@ -53,8 +45,7 @@ def build_react_agent(
         ),
     ]
 
-    # Build and compile the ReAct agent.
-    agent = create_agent(
+    return create_agent(
         model=llm,
         tools=list(tools),
         system_prompt=system_prompt,
@@ -62,13 +53,3 @@ def build_react_agent(
         middleware=middleware,
         checkpointer=checkpointer,
     )
-
-    logger.info(
-        "ReAct agent initialized: tools=%d, "
-        "tool_call_limit=%d, model_call_limit=%d",
-        len(tools),
-        settings.agent_max_tool_calls,
-        settings.agent_max_model_calls,
-    )
-
-    return agent

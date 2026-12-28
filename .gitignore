@@ -43,3 +43,8 @@ experiments/results/
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+# NiceGUI session storage
+.nicegui/
+
+# Guardrail experiment results
+experiments/guardrails/results/

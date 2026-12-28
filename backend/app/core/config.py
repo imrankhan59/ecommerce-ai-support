@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     # LiteLLM Gateway
     litellm_api_key: SecretStr | None = None
     litellm_base_url: str = "http://127.0.0.1:4000/v1"
+
+    guardrail_base_url: str = "http://127.0.0.1:8002"
+    guardrail_timeout: float = Field(default=3.0, gt=0)
     
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",

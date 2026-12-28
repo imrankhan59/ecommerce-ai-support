@@ -202,3 +202,21 @@ Pending:
 
 Full tracing is currently intended for synthetic development
 data. Production data protection remains pending.
+
+
+### Input Guardrails
+
+- Independent prompt injection detection microservice using
+  Bastion INT8 with ONNX Runtime.
+- Shared asynchronous HTTP client with connection pooling.
+- Extensible guardrail architecture supporting concurrent evaluation.
+- Input security validation before agent execution and checkpointing.
+- Fail-closed behavior when the guardrail service is unavailable.
+- Frontend rejection handling without requiring a page refresh.
+- Configurable detection threshold and request timeout.
+
+
+- Context-aware scope validation.
+- Output guardrails.
+- Guardrail observability with Langfuse.
+- Automated end-to-end security regression tests.
